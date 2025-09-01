@@ -1,0 +1,16 @@
+name = "aifutura-relay"
+main = "worker.js"
+compatibility_date = "2024-11-01"
+
+[observability]
+enabled = true
+head_sampling_rate = 1
+
+# KV برای تریلینگ/بریک‌ـایون
+[[kv_namespaces]]
+binding = "TRAIL_KV"
+id = "aifutura_trailing_kv"   # اگر لازم شد با wrangler kv:namespace create بساز و id را جایگزین کن
+
+# Cron: اجرای هر دقیقه
+[triggers]
+crons = ["* * * * *"]

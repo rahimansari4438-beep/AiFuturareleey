@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>🚀 AiFutura Pro v3</title>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b0f14;--panel:#0f1620;--card:#121b26;--primary:#23d18b;--danger:#ff4d4f;--text:#e6f1ff;--border:#1a2a3a;--muted:#9fb3c8}
+*{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--text);font-family:Vazirmatn,Tahoma}
+header{padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.brand{font-weight:700;font-size:1.1rem}
+.container{padding:12px 16px;max-width:1200px;margin:auto}
+.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.tab{padding:6px 10px;border:1px solid var(--border);border-radius:10px;background:#0e141c;cursor:pointer}
+.tab.active{background:var(--primary);color:#000;border-color:#1e7d58}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:12px}
+h3{margin:0 0 8px 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input,select{background:#0e141c;border:1px solid #233447;border-radius:8px;color:#fff;padding:6px 8px}
+input[type=number]{width:110px} .wide{width:360px}
+.btn{padding:6px 10px;border-radius:8px;border:1px solid #233447;cursor:pointer}
+.btn-pri{background:var(--primary);color:#000} .btn-red{background:var(--danger);color:#000}
+.badge{display:inline-block;padding:3px 8px;border-radius:999px;font-size:.8rem;border:1px solid var(--border);background:#0e141c}
+.badge.ok{border-color:#1f9d6b;color:#b9ffd9} .badge.sim{border-color:#a37b00;color:#ffd87a}
+.badge.err{border-color:#8b1a1a;color:#ffb0b0} .muted{color:var(--muted);font-size:.85rem}
+table{width:100%;border-collapse:collapse;font-size:.85rem}
+th,td{padding:6px 4px;border-bottom:1px solid #1a2a3a;text-align:center}
+.footer{margin-top:8px;display:flex;gap:8px;justify-content:flex-end}
+.hidden{display:none}
+.kv{display:grid;grid-template-columns:140px 1fr;gap:6px}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">🚀 AiFutura Pro v3</div>
+  <div class="row">
+    <button id="saveCfg" class="btn">ذخیره تنظیمات</button>
+    <button id="ping" class="btn">Ping Relay</button>
+  </div>
+</header>
+
+<div class="container">
+  <div class="tabs">
+    <div class="tab active" data-tab="connect">اتصال</div>
+    <div class="tab" data-tab="trade">معاملات</div>
+    <div class="tab" data-tab="bracket">Bracket</div>
+    <div class="tab" data-tab="oco">OCO (Spot)</div>
+    <div class="tab" data-tab="trailing">Trailing/BE</div>
+    <div class="tab" data-tab="positions">پوزیشن‌ها</div>
+    <div class="tab" data-tab="logs">لاگ</div>
+    <div class="tab" data-tab="about">درباره</div>
+  </div>
+
+  <!-- اتصال -->
+  <section id="tab-connect" class="tabpane">
+    <div class="card">
+      <h3>اتصال و وضعیت</h3>
+      <div class="row" style="margin-bottom:8px">
+        <label>Relay URL <input id="relayUrl" class="wide" placeholder="https://aifutura-relay.xxx.workers.dev"></label>
+        <label>Mode
+          <select id="mode"><option value="test">Test</option><option value="real">Real</option></select>
+        </label>
+      </div>
+      <div class="kv">
+        <div>Binance:</div><div><span id="stBinance" class="badge sim">نامشخص</span></div>
+        <div>XT:</div><div><span id="stXT" class="badge sim">نامشخص</span> <span class="muted">* اگر XT_LIVE=1 در سرور نباشد، شبیه‌سازی است.</span></div>
+        <div>CoinEx:</div><div><span id="stCoinEx" class="badge sim">نامشخص</span> <span class="muted">* اگر COINEX_LIVE=1 در سرور نباشد، شبیه‌سازی است.</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>تنظیمات ایمنی (Risk Control)</h3>
+      <div class="row">
+        <label>حداقل مبلغ (USDT) <input id="minAmt" type="number" value="5"></label>
+        <label>حداکثر مبلغ (USDT) <input id="maxAmt" type="number" value="100"></label>
+      </div>
+      <div class="muted">این مقادیر به Worker ارسال می‌شود تا هر سفارش با همین حدود بررسی شود.</div>
+    </div>
+  </section>
+
+  <!-- معاملات -->
+  <section id="tab-trade" class="tabpane hidden">
+    <div class="card">
+      <h3>معاملات سریع</h3>
+      <div class="row">
+        <label>صرافی <select id="ex"><option>Binance</option><option>XT</option><option>CoinEx</option></select></label>
+        <label>بازار <select id="mk"><option>spot</option><option>futures</option></select></label>
+        <label>نماد <input id="sym" value="BTCUSDT" placeholder="مثل BTCUSDT"></label>
+        <label>حالت اندازه
+          <select id="sizeMode"><option value="usdt">برحسب USDT</option><option value="qty">برحسب تعداد</option></select>
+        </label>
+        <label id="lblUsdt">USDT <input id="usdt" value="10" type="number"></label>
+        <label id="lblQty" class="hidden">تعداد <input id="qty" value="0.001" type="number" step="0.000001"></label>
+      </div>
+      <div class="row">
+        <button id="buy" class="btn btn-pri">خرید / لانگ</button>
+        <button id="sell" class="btn btn-red">فروش / شورت</button>
+        <button id="balance" class="btn">نمایش موجودی</button>
+      </div>
+      <div class="muted">نکته: AntiShock فعال است—سفارش‌های کمتر از ۱۵ ثانیه پشت‌سرهم رد می‌شوند.</div>
+    </div>
+  </section>
+
+  <!-- Bracket -->
+  <section id="tab-bracket" class="tabpane hidden">
+    <div class="card">
+      <h3>Bracket (ورود + TP + SL)</h3>
+      <div class="row">
+        <label>صرافی <select id="brEx"><option>Binance</option><option>XT</option><option>CoinEx</option></select></label>
+        <label>نماد <input id="brSym" value="BTCUSDT"></label>
+        <label>Leverage <input id="lev" type="number" value="10" style="width:80px"></label>
+        <label>Margin <select id="margin"><option>cross</option><option>isolated</option></select></label>
+        <label>TP% <input id="tp" type="number" value="2" style="width:80px"></label>
+        <label>SL% <input id="sl" type="number" value="1" style="width:80px"></label>
+        <label>USDT <input id="brUsdt" type="number" value="10" style="width:120px"></label>
+      </div>
+      <div class="row">
+        <button id="brLong" class="btn btn-pri">Bracket Long</button>
+        <button id="brShort" class="btn btn-red">Bracket Short</button>
+      </div>
+      <div class="muted">در بایننس فیوچرز: ابتدا leverage/margin ست می‌شود؛ سپس ورود + TP/SL Reduce-Only.</div>
+    </div>
+  </section>
+
+  <!-- OCO -->
+  <section id="tab-oco" class="tabpane hidden">
+    <div class="card">
+      <h3>OCO (Spot)</h3>
+      <div class="row">
+        <label>صرافی <select id="ocoEx"><option>Binance</option><option>XT</option><option>CoinEx</option></select></label>
+        <label>نماد <input id="ocoSym" value="BTCUSDT"></label>
+        <label>تعداد (Qty) <input id="ocoQty" type="number" value="0.001" step="0.000001"></label>
+        <label>TP% <input id="ocoTp" type="number" value="2"></label>
+        <label>SL% <input id="ocoSl" type="number" value="1"></label>
+      </div>
+      <div class="row">
+        <button id="ocoPlace" class="btn btn-pri">ثبت OCO</button>
+        <button id="ocoPlaceTest" class="btn">تست OCO</button>
+      </div>
+      <div class="muted">* فعلاً OCO واقعی برای بایننس پیاده‌سازی شده. XT/CoinEx در نسخه بعدی Live می‌شود.</div>
+    </div>
+  </section>
+
+  <!-- Trailing -->
+  <section id="tab-trailing" class="tabpane hidden">
+    <div class="card">
+      <h3>Trailing Stop / Break-Even (سمت سرور)</h3>
+      <div class="row">
+        <label>صرافی <select id="trEx"><option>Binance</option><option>XT</option><option>CoinEx</option></select></label>
+        <label>نماد <input id="trSym" value="BTCUSDT"></label>
+        <label>جهت پوزیشن
+          <select id="trSide"><option value="BUY">Long</option><option value="SELL">Short</option></select>
+        </label>
+        <label>فاصله تریلینگ (%) <input id="trDist" type="number" value="0.7" step="0.1"></label>
+        <label>Break-Even در سود (%) <input id="trBE" type="number" value="0.8" step="0.1"></label>
+        <label>Min USDT <input id="trMin" type="number" value="5"></label>
+        <label>Max USDT <input id="trMax" type="number" value="500"></label>
+      </div>
+      <div class="row">
+        <button id="trStart" class="btn btn-pri">Start Trailing</button>
+        <button id="trStop" class="btn btn-red">Stop Trailing</button>
+        <button id="trList" class="btn">List</button>
+      </div>
+      <pre id="trOut" class="muted" style="white-space:pre-wrap;margin-top:6px"></pre>
+      <div class="muted">* اجرای خودکار هر دقیقه توسط Cron در Worker (بدون نیاز به باز بودن تب)</div>
+    </div>
+  </section>
+
+  <!-- Positions -->
+  <section id="tab-positions" class="tabpane hidden">
+    <div class="card">
+      <h3>پوزیشن‌های فعال (Futures)</h3>
+      <div class="row">
+        <label>صرافی <select id="posEx"><option>Binance</option><option>XT</option><option>CoinEx</option></select></label>
+        <button id="posRefresh" class="btn">Refresh</button>
+      </div>
+      <div style="overflow:auto">
+        <table>
+          <thead><tr><th>Symbol</th><th>Amt</th><th>Entry</th><th>Mark</th><th>Lev</th><th>UPnL</th><th>Margin</th></tr></thead>
+          <tbody id="posBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Logs -->
+  <section id="tab-logs" class="tabpane hidden">
+    <div class="card">
+      <h3>لاگ معاملات</h3>
+      <table>
+        <thead><tr><th>زمان</th><th>Ex</th><th>Market</th><th>Symbol</th><th>Side</th><th>USDT</th><th>Lev</th><th>TP%</th><th>SL%</th><th>نتیجه</th></tr></thead>
+        <tbody id="log"></tbody>
+      </table>
+      <div class="footer">
+        <button id="exportCsv" class="btn">خروجی CSV</button>
+        <span id="lastMsg" class="muted"></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- About -->
+  <section id="tab-about" class="tabpane hidden">
+    <div class="card">
+      <h3>درباره AiFutura</h3>
+      <p class="muted">این نسخه رابط کاربری را یکپارچه می‌کند و تمام درخواست‌ها از طریق Relay امن (Cloudflare Worker) به صرافی‌ها ارسال می‌شود. کلیدهای API فقط در Secrets سرور نگهداری می‌شوند.</p>
+      <ul class="muted">
+        <li>حالت Test/Real</li>
+        <li>قوانین ریسک دلخواه (Min/Max)</li>
+        <li>Anti-Shock ۱۵ثانیه‌ای</li>
+        <li>Bracket و OCO</li>
+        <li>Trailing/BE سمت سرور (Cron)</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<script>
+/* Tabs */
+const tabs=[...document.querySelectorAll('.tab')];
+tabs.forEach(t=>t.onclick=()=>{tabs.forEach(x=>x.classList.remove('active'));t.classList.add('active');
+  document.querySelectorAll('.tabpane').forEach(p=>p.classList.add('hidden'));
+  document.getElementById('tab-'+t.dataset.tab).classList.remove('hidden');
+});
+
+/* Helpers */
+const $=s=>document.querySelector(s);
+function toast(m){$('#lastMsg').textContent=m; setTimeout(()=>$('#lastMsg').textContent='',6000);}
+function logRow(row){
+  const tb=$('#log'), tr=document.createElement('tr');
+  tr.innerHTML=`<td>${new Date().toLocaleTimeString()}</td>
+  <td>${row.ex||'-'}</td><td>${row.mk||'-'}</td><td>${row.sym||'-'}</td><td>${row.side||'-'}</td>
+  <td>${row.usdt||'-'}</td><td>${row.lev||'-'}</td><td>${row.tp||'-'}</td><td>${row.sl||'-'}</td>
+  <td>${row.ok?'OK':'ERR'}</td>`;
+  tb.prepend(tr);
+}
+function relay(){return $('#relayUrl').value.trim();}
+function mode(){return $('#mode').value;}
+function minAmt(){return +$('#minAmt').value;}
+function maxAmt(){return +$('#maxAmt').value;}
+async function call(ep,body){
+  body.minAmt=minAmt(); body.maxAmt=maxAmt();
+  const r=await fetch(relay()+ep,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({ok:false,error:'bad json'}));
+  return j;
+}
+function saveCfg(){
+  const cfg={relayUrl:relay(),mode:mode(),minAmt:minAmt(),maxAmt:maxAmt(),
+    ex:$('#ex').value,mk:$('#mk').value,sym:$('#sym').value,sizeMode:$('#sizeMode').value,
+    usdt:+$('#usdt').value,qty:+$('#qty').value,lev:+$('#lev').value,margin:$('#margin').value,
+    tp:+$('#tp').value,sl:+$('#sl').value,
+    brEx:$('#brEx').value,brSym:$('#brSym').value,brUsdt:+$('#brUsdt').value,
+    ocoEx:$('#ocoEx').value,ocoSym:$('#ocoSym').value,ocoQty:+$('#ocoQty').value,ocoTp:+$('#ocoTp').value,ocoSl:+$('#ocoSl').value,
+    trEx:$('#trEx').value,trSym:$('#trSym').value,trSide:$('#trSide').value,trDist:+$('#trDist').value,trBE:+$('#trBE').value,trMin:+$('#trMin').value,trMax:+$('#trMax').value
+  };
+  localStorage.setItem('aifutura_cfg',JSON.stringify(cfg)); toast('تنظیمات ذخیره شد');
+}
+function loadCfg(){
+  try{const c=JSON.parse(localStorage.getItem('aifutura_cfg')||'{}');
+    if(c.relayUrl)$('#relayUrl').value=c.relayUrl; if(c.mode)$('#mode').value=c.mode;
+    if(c.minAmt!=null)$('#minAmt').value=c.minAmt; if(c.maxAmt!=null)$('#maxAmt').value=c.maxAmt;
+    if(c.ex)$('#ex').value=c.ex; if(c.mk)$('#mk').value=c.mk; if(c.sym)$('#sym').value=c.sym;
+    if(c.sizeMode)$('#sizeMode').value=c.sizeMode; if(c.usdt)$('#usdt').value=c.usdt; if(c.qty)$('#qty').value=c.qty;
+    if(c.lev)$('#lev').value=c.lev; if(c.margin)$('#margin').value=c.margin; if(c.tp!=null)$('#tp').value=c.tp; if(c.sl!=null)$('#sl').value=c.sl;
+    if(c.brEx)$('#brEx').value=c.brEx; if(c.brSym)$('#brSym').value=c.brSym; if(c.brUsdt)$('#brUsdt').value=c.brUsdt;
+    if(c.ocoEx)$('#ocoEx').value=c.ocoEx; if(c.ocoSym)$('#ocoSym').value=c.ocoSym; if(c.ocoQty)$('#ocoQty').value=c.ocoQty; if(c.ocoTp)$('#ocoTp').value=c.ocoTp; if(c.ocoSl)$('#ocoSl').value=c.ocoSl;
+    if(c.trEx)$('#trEx').value=c.trEx; if(c.trSym)$('#trSym').value=c.trSym; if(c.trSide)$('#trSide').value=c.trSide; if(c.trDist)$('#trDist').value=c.trDist; if(c.trBE)$('#trBE').value=c.trBE; if(c.trMin)$('#trMin').value=c.trMin; if(c.trMax)$('#trMax').value=c.trMax;
+    sizeModeChanged();
+  }catch(e){}
+}
+
+/* Live indicator */
+function touchLive(ex, j){
+  const sim=(!!j.simulated)||(j.note && /simulated/i.test(j.note));
+  const id=ex==='XT'?'#stXT':ex==='CoinEx'?'#stCoinEx':'#stBinance';
+  const el=document.querySelector(id); el.classList.remove('ok','sim','err');
+  if(j.ok && !sim){ el.classList.add('ok'); el.textContent='LIVE'; }
+  else if(j.ok && sim){ el.classList.add('sim'); el.textContent='SIMULATED'; }
+  else { el.classList.add('err'); el.textContent='ERROR'; }
+}
+
+/* Bindings */
+$('#saveCfg').onclick=saveCfg;
+$('#ping').onclick=async()=>{try{const r=await fetch(relay()+'/echo');const j=await r.json();alert('Ping: '+JSON.stringify(j));}catch(e){alert('Ping failed')}};
+
+function sizeModeChanged(){
+  const m=$('#sizeMode').value;
+  if(m==='usdt'){ $('#lblUsdt').classList.remove('hidden'); $('#lblQty').classList.add('hidden'); }
+  else { $('#lblUsdt').classList.add('hidden'); $('#lblQty').classList.remove('hidden'); }
+}
+$('#sizeMode').onchange=sizeModeChanged;
+
+$('#balance').onclick=async()=>{
+  const ex=$('#ex').value;
+  const j=await call('/account/balance',{exchange:ex,asset:'USDT'});
+  if(j.ok){ toast('Balance OK'); logRow({ex,mk:'-',sym:'USDT',side:'-',usdt:j.data?j.data.totalUSDT||j.data.spotFree||'-':'-',ok:true}); touchLive(ex,j);}
+  else{ toast(j.error||'خطا'); logRow({ex,ok:false}); }
+};
+
+$('#buy').onclick=async()=>{
+  const ex=$('#ex').value, mk=$('#mk').value, sym=$('#sym').value;
+  const modeSz=$('#sizeMode').value, usdt=+$('#usdt').value, qty=+$('#qty').value;
+  const payload={exchange:ex,market:mk,symbol:sym,side:'BUY',mode:mode()};
+  if(modeSz==='usdt') payload.quoteOrderQty=usdt; else payload.quantity=qty;
+  const j=await call(mode()==='test'?'/order/test':'/order',payload);
+  logRow({ex,mk,sym,side:'BUY',usdt:(modeSz==='usdt'?usdt:qty),ok:j.ok}); toast(j.ok?'OK':'ERR'); touchLive(ex,j);
+};
+
+$('#sell').onclick=async()=>{
+  const ex=$('#ex').value, mk=$('#mk').value, sym=$('#sym').value;
+  const modeSz=$('#sizeMode').value, usdt=+$('#usdt').value, qty=+$('#qty').value;
+  const payload={exchange:ex,market:mk,symbol:sym,side:'SELL',mode:mode()};
+  if(modeSz==='usdt') payload.quoteOrderQty=usdt; else payload.quantity=qty;
+  const j=await call(mode()==='test'?'/order/test':'/order',payload);
+  logRow({ex,mk,sym,side:'SELL',usdt:(modeSz==='usdt'?usdt:qty),ok:j.ok}); toast(j.ok?'OK':'ERR'); touchLive(ex,j);
+};
+
+/* Bracket */
+$('#brLong').onclick=async()=>{
+  const ex=$('#brEx').value, sym=$('#brSym').value, usdt=+$('#brUsdt').value, lev=+$('#lev').value, margin=$('#margin').value, tp=+$('#tp').value, sl=+$('#sl').value;
+  const j=await call(mode()==='test'?'/order/bracket/test':'/order/bracket',{exchange:ex,market:'futures',symbol:sym,side:'BUY',quoteUSDT:usdt,leverage:lev,marginType:margin,tpPercent:tp,slPercent:sl,mode:mode()});
+  logRow({ex,mk:'futures',sym,side:'LONG',usdt,lev,tp,sl,ok:j.ok}); toast(j.ok?'OK':'ERR'); touchLive(ex,j);
+};
+$('#brShort').onclick=async()=>{
+  const ex=$('#brEx').value, sym=$('#brSym').value, usdt=+$('#brUsdt').value, lev=+$('#lev').value, margin=$('#margin').value, tp=+$('#tp').value, sl=+$('#sl').value;
+  const j=await call(mode()==='test'?'/order/bracket/test':'/order/bracket',{exchange:ex,market:'futures',symbol:sym,side:'SELL',quoteUSDT:usdt,leverage:lev,marginType:margin,tpPercent:tp,slPercent:sl,mode:mode()});
+  logRow({ex,mk:'futures',sym,side:'SHORT',usdt,lev,tp,sl,ok:j.ok}); toast(j.ok?'OK':'ERR'); touchLive(ex,j);
+};
+
+/* OCO */
+$('#ocoPlace').onclick=async()=>{
+  const ex=$('#ocoEx').value, sym=$('#ocoSym').value, qty=+$('#ocoQty').value, tp=+$('#ocoTp').value, sl=+$('#ocoSl').value;
+  const j=await call('/spot/oco',{exchange:ex,symbol:sym,quantity:qty,tpPercent:tp,slPercent:sl});
+  logRow({ex,mk:'spot',sym,side:'OCO',usdt:qty,tp,sl,ok:j.ok}); toast(j.ok?'OK':'ERR'); touchLive(ex,j);
+};
+$('#ocoPlaceTest').onclick=async()=>{
+  const ex=$('#ocoEx').value, sym=$('#ocoSym').value, qty=+$('#ocoQty').value, tp=+$('#ocoTp').value, sl=+$('#ocoSl').value;
+  const j=await call('/spot/oco/test',{exchange:ex,symbol:sym,quantity:qty,tpPercent:tp,slPercent:sl});
+  logRow({ex,mk:'spot',sym,side:'OCO-TEST',usdt:qty,tp,sl,ok:j.ok}); toast(j.ok?'OK':'ERR'); touchLive(ex,j);
+};
+
+/* Trailing */
+$('#trStart').onclick=async()=>{
+  const ex=$('#trEx').value, sym=$('#trSym').value, side=$('#trSide').value, dist=+$('#trDist').value, be=+$('#trBE').value, mn=+$('#trMin').value, mx=+$('#trMax').value;
+  const j=await call('/futures/trailing/start',{exchange:ex,symbol:sym,side,distancePct:dist,bePercent:be,minAmt:mn,maxAmt:mx});
+  $('#trOut').textContent=JSON.stringify(j,null,2); toast(j.ok?'Started':'ERR'); touchLive(ex,j);
+};
+$('#trStop').onclick=async()=>{
+  const ex=$('#trEx').value, sym=$('#trSym').value;
+  const j=await call('/futures/trailing/stop',{exchange:ex,symbol:sym});
+  $('#trOut').textContent=JSON.stringify(j,null,2); toast(j.ok?'Stopped':'ERR'); touchLive(ex,j);
+};
+$('#trList').onclick=async()=>{
+  const r=await fetch(relay()+'/futures/trailing/list'); const j=await r.json();
+  $('#trOut').textContent=JSON.stringify(j,null,2);
+};
+
+/* Positions */
+$('#posRefresh').onclick=async()=>{
+  const ex=$('#posEx').value;
+  const r=await fetch(relay()+'/futures/positions',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({exchange:ex})});
+  const j=await r.json().catch(()=>({ok:false}));
+  const tb=$('#posBody'); tb.innerHTML='';
+  if(j.ok && Array.isArray(j.items)){
+    j.items.forEach(p=>{
+      const tr=document.createElement('tr');
+      tr.innerHTML=`<td>${p.symbol}</td><td>${p.positionAmt}</td><td>${p.entryPrice}</td><td>${p.markPrice}</td><td>${p.leverage}</td><td>${p.unrealizedProfit}</td><td>${p.marginType||'-'}</td>`;
+      tb.appendChild(tr);
+    });
+  }else{
+    const tr=document.createElement('tr'); tr.innerHTML=`<td colspan="7">خطا یا بدون داده</td>`; tb.appendChild(tr);
+  }
+  touchLive(ex,j);
+};
+
+/* CSV */
+$('#exportCsv').onclick=()=>{
+  const rows=[...document.querySelectorAll('#log tr')].reverse().map(tr=>[...tr.children].map(td=>td.textContent));
+  const csv=['Time,Exchange,Market,Symbol,Side,USDT,Lev,TP%,SL%,Result'].concat(rows.map(r=>r.join(','))).join('\n');
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='aifutura_log.csv'; a.click(); URL.revokeObjectURL(url);
+};
+
+/* Init */
+loadCfg(); sizeModeChanged();
+</script>
+</body>
+</html>
